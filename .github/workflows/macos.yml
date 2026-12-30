@@ -5,8 +5,8 @@ on:
     branches: [main]
     paths: ['pyproject.toml', '.github/workflows/macos.yml', 'packaging/mac*', 'app/integrations/macos/**']
 concurrency:
-  group: mac-preview-${{ github.ref }}
-  cancel-in-progress: true
+  group: native-mac-preview-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -48,6 +48,9 @@ jobs:
         run: |
           test "$(uname -m)" = "$ARCH"
           python -c 'import platform,os; assert platform.machine()==os.environ["ARCH"]'
+          if [[ "$ARCH" == arm64 ]]; then
+            export CMAKE_ARGS="$CMAKE_ARGS -DLLAMA_OPENSSL=OFF -DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE"
+          fi
           python -m pip install -U pip
           python -m pip install -e '.[dev]' --only-binary=onnxruntime,ctranslate2,av,PySide6
       - name: Cache compiled dependencies
