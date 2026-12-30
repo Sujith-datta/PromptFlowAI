@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-22.04, macos-14]
+        os: [windows-2022, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -34,11 +34,6 @@ jobs:
         shell: pwsh
         run: |
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' packaging/windows.iss
-      - if: runner.os == 'macOS'
-        run: |
-          plutil -insert NSMicrophoneUsageDescription -string "Record an idea only when you start voice input." dist/PromptFlowAI.app/Contents/Info.plist
-          codesign --force --deep --sign - dist/PromptFlowAI.app
-          hdiutil create -volname 'PromptFlow AI' -srcfolder dist/PromptFlowAI.app dist/PromptFlowAI.dmg
       - if: runner.os == 'Linux'
         run: bash packaging/linux.sh
       - uses: actions/upload-artifact@v4
@@ -47,5 +42,4 @@ jobs:
           if-no-files-found: error
           path: |
             dist/*Setup.exe
-            dist/*.dmg
             dist/*.deb
