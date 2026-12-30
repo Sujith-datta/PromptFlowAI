@@ -1,0 +1,94 @@
+name: Mac preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/macos.yml', 'packaging/mac*', 'app/integrations/macos/**']
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+            metal: 'OFF'
+          - runner: macos-15
+            arch: arm64
+            metal: 'ON'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      ARCH: ${{ matrix.arch }}
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+      CMAKE_BUILD_PARALLEL_LEVEL: '3'
+      CMAKE_ARGS: -DGGML_NATIVE=OFF -DGGML_METAL=${{ matrix.metal }} -DGGML_METAL_EMBED_LIBRARY=ON -DGGML_ACCELERATE=ON
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install native dependencies
+        run: |
+          test "$(uname -m)" = "$ARCH"
+          python -c 'import platform,os; assert platform.machine()==os.environ["ARCH"]'
+          python -m pip install -U pip
+          python -m pip install -e '.[dev]' --only-binary=onnxruntime,ctranslate2,av,PySide6
+      - name: Test source and native inference libraries
+        run: |
+          python -m pytest -q
+          python -m app.main --smoke
+          python -c 'import llama_cpp, sounddevice, ctranslate2, numpy as np; from app.ai.vad.detector import Detector; assert not Detector().feed(np.zeros(512,np.float32))'
+      - name: Build app
+        run: python packaging/build.py
+      - name: Sign and test packaged application
+        run: |
+          app=dist/PromptFlowAI.app
+          plist="$app/Contents/Info.plist"
+          plutil -insert NSMicrophoneUsageDescription -string "Capture your idea when you activate voice input." "$plist"
+          plutil -replace CFBundleShortVersionString -string 0.1.5 "$plist"
+          plutil -replace CFBundleVersion -string "15.$GITHUB_RUN_NUMBER" "$plist"
+          plutil -replace LSMinimumSystemVersion -string 14.0 "$plist"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          exe="$app/Contents/MacOS/PromptFlowAI"
+          test "$(lipo -archs "$exe")" = "$ARCH"
+          "$exe" --smoke
+          mkdir image
+          mv "$app" "image/PromptFlow AI.app"
+          ln -s /Applications image/Applications
+          dmg="dist/PromptFlowAI-0.1.5-macOS-$ARCH.dmg"
+          hdiutil create -volname 'PromptFlow AI' -format UDZO -srcfolder image "$dmg"
+          hdiutil verify "$dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptFlowAI-macOS-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+  preview:
+    needs: mac
+    if: github.repository == 'Sujith-datta/PromptFlowAI' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: PromptFlowAI-macOS-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.dmg > SHA256SUMS-macOS.txt
+          gh release create "mac-preview-$GITHUB_RUN_NUMBER" *.dmg SHA256SUMS-macOS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'PromptFlow AI for Mac • Intel and Apple Silicon preview' --notes 'macOS 14 or newer. Choose arm64 for Apple Silicon or x86_64 for Intel. Drag the app into Applications. Ad-hoc signed only, without Apple notarization. macOS may block opening. Microphone and global shortcuts require system permissions. Use Copy for unsupported fields. Live hardware testing pending.'
