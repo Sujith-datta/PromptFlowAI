@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "items": {
+    "Coding": "Project objective, language and frameworks, architecture, features, UI, storage and schema, dependencies, privacy and security, failure handling, tests, acceptance criteria, deployment and deliverables.",
+    "Image": "Subject, environment, composition, light, colour palette, camera perspective, art direction, aspect ratio and relevant exclusions.",
+    "Video": "Scene, characters, environment, camera movement, action sequence, lighting, duration, continuity, realistic physics, audio and visual style.",
+    "Education": "Learner level, learning objective, prerequisites, worked examples, practice and answer checks.",
+    "Research": "Objective, scope, dates, source quality, verification and citations, comparison criteria and output format.",
+    "Writing": "Reader, message, tone, length, style, structure, examples and revision constraints.",
+    "Business": "Audience, decision, objective, metrics, operating constraints, tradeoffs and deliverable.",
+    "General": "Role, objective, context, instructions, constraints, output format and quality requirements."
+  }
+}

@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none'">
+<title>PromptFlow scratch composer</title>
+<style>body{font:16px system-ui;margin:48px;background:#151719;color:white}div{border:1px solid #73e1bc;padding:20px;min-height:80px;white-space:pre-wrap}</style>
+</head><body><h1>PromptFlow local input check</h1><p>This offline editor has no send action.</p>
+<div id="prompt-textarea" class="ProseMirror" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message ChatGPT"><p><br></p></div>
+<script>
+const edit=document.getElementById("prompt-textarea");
+let events=0;
+edit.addEventListener('input',()=>{document.title='PromptFlow scratch composer / '+(++events)+' / '+edit.innerText.trim().length});
+edit.focus();
+</script></body></html>

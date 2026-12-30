@@ -1,0 +1,51 @@
+name: desktop-preview
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-14]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libxkbcommon0 libxcb-cursor0 libspeechd2
+      - if: runner.os == 'Windows'
+        run: python -m pip install -r requirements-windows.lock --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu --only-binary llama-cpp-python
+      - if: runner.os != 'Windows'
+        run: python -m pip install -e '.[dev]'
+      - run: python -m pytest -q
+      - run: python -m app.main --smoke
+      - run: python packaging/build.py
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' packaging/windows.iss
+      - if: runner.os == 'macOS'
+        run: |
+          plutil -insert NSMicrophoneUsageDescription -string "Record an idea only when you start voice input." dist/PromptFlowAI.app/Contents/Info.plist
+          codesign --force --deep --sign - dist/PromptFlowAI.app
+          hdiutil create -volname 'PromptFlow AI' -srcfolder dist/PromptFlowAI.app dist/PromptFlowAI.dmg
+      - if: runner.os == 'Linux'
+        run: bash packaging/linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PromptFlowAI-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*Setup.exe
+            dist/*.dmg
+            dist/*.deb

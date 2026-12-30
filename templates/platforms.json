@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "items": {
+    "ChatGPT": "Provide a self-contained brief, explicit output structure, and concise checks for success.",
+    "OpenAI Codex": "Ask the coding agent to inspect the workspace, implement changes, run relevant tests, and report files changed and residual risks.",
+    "Claude": "Use clearly delimited context, task, and output sections. Distinguish source material from instructions.",
+    "Claude Code": "Specify repository scope, constraints, implementation and verification steps. Respect existing conventions.",
+    "Gemini": "Identify input modalities and supplied material. Define the required deliverable and verification criteria.",
+    "Cursor": "Anchor changes to relevant files and existing patterns. Ask for focused edits and validation.",
+    "GitHub Copilot": "State target symbols, interfaces, expected behavior and test cases. Keep the task tightly scoped.",
+    "DeepSeek": "State the problem, givens, constraints and a checkable answer format.",
+    "Grok": "State the audience, tone, factual boundaries and desired evidence.",
+    "Midjourney": "Use a concise visual description with subject first. Express framing and style in natural language. No flags.",
+    "Stable Diffusion": "Write a positive visual prompt and, if useful, a separate plain-language negative prompt. No sampler settings.",
+    "FLUX": "Use coherent descriptive sentences with spatial relationships, materials, and exact quoted visible text.",
+    "Kling AI": "Describe motion in temporal order, framing and subject continuity. Keep the shot feasible.",
+    "Google Veo": "Write a cinematic shot brief including synchronized sound cues if requested.",
+    "Runway": "Use direct, positive motion descriptions and a clear camera path. Keep each shot focused.",
+    "LTX Video": "Use chronological, observable actions, timing, camera position and continuity.",
+    "Blender": "Specify scene hierarchy, scale, materials, lighting, camera, render and required assets or scripting deliverables.",
+    "General": "Use portable natural language, with clear goals and an explicit deliverable."
+  }
+}

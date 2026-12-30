@@ -1,0 +1,29 @@
+.venv/
+.uv/
+.build/
+uv.json
+uv.zip
+*.spec
+*.gguf
+*.part
+*.sqlite*
+dist/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.pyc
+*.log
+
+/1 - Portable/
+/2 - Installer/
+/3 - Google Colab/
+/SHA256SUMS.txt
+.env*
+google-desktop.json
+client_secret*.json
+*.pem
+*.key
+*.exe
+*.zip

@@ -1,0 +1,21 @@
+# System architecture
+
+Direct generation in 0.1.5 routes short nonvisual briefs through a local PromptDraft schema. The renderer converts validated fields into ordinary text and checks for selected scope changes. Image and video prompts, length-constrained requests, longer briefs and edits can use free text. Echo detection compares the normalized direct response with the original input before the controller can insert it. These checks are heuristic, not a semantic guarantee.
+
+The Qt event loop owns the windows, native speech output, tray, shortcut registration, settings and SQLite connection. QML binds to Controller.state and sends explicit actions. A single worker serializes language loading, local recognition, embedding and inference. A separate download worker streams files with resumable partials. The worker publishes staged updates back to the GUI via queued signals. Cancellation sets an event checked before committing results. Native calls in progress may finish before cancellation returns. Model data stays outside the build.
+
+## AI
+
+1. Open PortAudio at the selected endpoint's native sample rate. Retry format errors on that endpoint only. The callback queues volatile PCM blocks. The worker downmixes channels, converts the stream to 16 kHz with PyAV when needed, and pads only the last partial frame on release. A streaming Silero ONNX detector uses 512-sample frames, pre-roll and endpoint hysteresis. Per-frame DC removal is basic signal conditioning. Whisper uses local int8 CTranslate2. Language can be automatic or fixed.
+2. Interpret exact voice commands before the model. Direct generation is the default. It skips the interview and rewrites the brief, checking for unwanted clarification requests before showing a draft. Optional guided interviews use schema-constrained JSON and a retry for malformed output. A generation error leaves the last good turn intact and retains pending input for a retry.
+3. Optional E5 retrieval normalizes mean-pooled multilingual token vectors. Vectors are stored alongside SQLite records, decoded for an exhaustive NumPy cosine search. The heuristic threshold is 0.84. Time decay, feedback and a two-result cap narrow retrieval. Disabled and negatively rated records stay out of context. The user's current requirements take precedence.
+4. Preview changes produce SQLite versions. Approximate vocabulary and structure differences, formatting, length, tone, depth and requirement markers are recorded only on explicit feedback. DPAPI protects user content on Windows. Source-only optional LoRA training is isolated from standard inference.
+5. The Windows integration stores an ephemeral target identity and caret offset. EM_REPLACESEL addresses supported native editors. The separate ChatGPT adapter requires an approved HTTPS host, a matching focused editable control and an unchanged document, draft and caret. A temporary clipboard item is marked to exclude it from Windows history. A single Ctrl+V is followed by a check of the resulting draft and an attempt to restore the clipboard unless another copy intervened. Automatic retries are disabled. Other platforms use manual copy.
+
+## Resource management
+
+The local runtime selects a compatible installed model within the configured budget and available headroom, decreases context before falling back, and reuses a handle for identical settings. llama.cpp defaults to memory mapping with a 4096-token context. Use of a LoRA adapter can disable memory mapping. The selected binding must support GPU offload. A failed GPU initialization retries the CPU. Timers unload idle handles. Process RSS and last inference metrics are available in System. The estimate is not a hard OS limit. The download manager pins repository, revision, length and digest. Only verified files replace the final names.
+
+## Operational boundaries
+
+The app does not inspect the active field unless insertion is enabled for an activated voice workflow. It never executes generated code or posts data to an AI platform. No update or telemetry client runs. Optional startup registration is handled by the OS. Exports are explicit and independent of later app deletion. Model and profile changes are local to the operating-system user.
