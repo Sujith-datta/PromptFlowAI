@@ -2,6 +2,8 @@
 
 **Speak your idea. Get the perfect prompt.**
 
+**Mac preview** · [Intel and Apple Silicon setup](docs/MACOS.md) · [Check build status](https://github.com/Sujith-datta/PromptFlowAI/actions/workflows/macos.yml)
+
 Choose a Windows x64 preview from [Releases](https://github.com/Sujith-datta/PromptFlowAI/releases).
 
 | Download | Getting started |

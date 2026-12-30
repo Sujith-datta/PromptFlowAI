@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths: ['pyproject.toml', '.github/workflows/macos.yml', 'packaging/mac*', 'app/integrations/macos/**']
+concurrency:
+  group: mac-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -15,7 +18,7 @@ jobs:
           - runner: macos-15-intel
             arch: x86_64
             metal: 'OFF'
-          - runner: macos-15
+          - runner: macos-26
             arch: arm64
             metal: 'ON'
     runs-on: ${{ matrix.runner }}
@@ -26,7 +29,7 @@ jobs:
       QT_QUICK_BACKEND: software
       MACOSX_DEPLOYMENT_TARGET: '14.0'
       CMAKE_BUILD_PARALLEL_LEVEL: '3'
-      CMAKE_ARGS: -DGGML_NATIVE=OFF -DGGML_METAL=${{ matrix.metal }} -DGGML_METAL_EMBED_LIBRARY=ON -DGGML_ACCELERATE=ON
+      CMAKE_ARGS: -DGGML_NATIVE=OFF -DGGML_METAL=${{ matrix.metal }} -DGGML_METAL_EMBED_LIBRARY=ON -DGGML_ACCELERATE=ON -DGGML_CCACHE=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=OFF
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,12 +39,23 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: pyproject.toml
+      - uses: actions/cache/restore@v4
+        id: native-cache
+        with:
+          path: ~/Library/Caches/pip/wheels
+          key: mac-native-${{ matrix.arch }}-${{ hashFiles('pyproject.toml') }}-py311
       - name: Install native dependencies
         run: |
           test "$(uname -m)" = "$ARCH"
           python -c 'import platform,os; assert platform.machine()==os.environ["ARCH"]'
           python -m pip install -U pip
           python -m pip install -e '.[dev]' --only-binary=onnxruntime,ctranslate2,av,PySide6
+      - name: Cache compiled dependencies
+        uses: actions/cache/save@v4
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/Library/Caches/pip/wheels
+          key: mac-native-${{ matrix.arch }}-${{ hashFiles('pyproject.toml') }}-py311
       - name: Test source and native inference libraries
         run: |
           python -m pytest -q
@@ -61,6 +75,7 @@ jobs:
           codesign --verify --deep --strict "$app"
           exe="$app/Contents/MacOS/PromptFlowAI"
           test "$(lipo -archs "$exe")" = "$ARCH"
+          test -f "$app/Contents/Resources/docs/PromptFlow GPU.ipynb"
           "$exe" --smoke
           mkdir image
           mv "$app" "image/PromptFlow AI.app"

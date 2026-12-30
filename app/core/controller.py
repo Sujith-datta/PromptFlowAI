@@ -47,6 +47,8 @@ class Controller(QObject):
         self.cloud = None
         self.cloud_draft = None
         self.colab_dir = ROOT.parent if getattr(sys, "frozen", False) else ROOT
+        if sys.platform == "darwin":
+            self.colab_dir = ROOT / "docs"
         self.stt = Speech(self.models)
         self.tts = Narrator()
         self.tts.finished.connect(self.spoken)
@@ -977,7 +979,11 @@ class Controller(QObject):
             webbrowser.open("https://colab.research.google.com/")
             return
         if action == "folder":
-            os.startfile(str(self.colab_dir))
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.colab_dir))):
+                self.message.emit("Could not open the notebook folder.")
             return
         if action == "disconnect":
             self.disconnect_colab()

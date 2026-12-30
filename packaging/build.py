@@ -82,6 +82,9 @@ if os.name == "nt":
         "pythoncom",
     ]
 if sys.platform == "darwin":
+    notebook = Path("docs/PromptFlow GPU.ipynb")
+    if notebook.exists():
+        cmd += ["--add-data", str(notebook) + os.pathsep + "docs"]
     iconset = folder / "mark.iconset"
     iconset.mkdir(exist_ok=True)
     for size in (16, 32, 128, 256, 512):
