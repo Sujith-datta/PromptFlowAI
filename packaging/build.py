@@ -82,7 +82,21 @@ if os.name == "nt":
         "pythoncom",
     ]
 if sys.platform == "darwin":
-    cmd += ["--osx-bundle-identifier", "local.promptflow.ai"]
+    iconset = folder / "mark.iconset"
+    iconset.mkdir(exist_ok=True)
+    for size in (16, 32, 128, 256, 512):
+        for scale in (1, 2):
+            suffix = "@2x" if scale == 2 else ""
+            name = iconset / f"icon_{size}x{size}{suffix}.png"
+            if not icon.pixmap(size * scale, size * scale).save(str(name)):
+                raise RuntimeError(f"Failed to render {name}")
+    subprocess.run(["iconutil", "-c", "icns", str(iconset)], check=True)
+    cmd += ["--osx-bundle-identifier", "local.promptflow.ai",
+            "--icon", str(folder / "mark.icns"),
+            "--hidden-import", "pynput.keyboard._darwin",
+            "--hidden-import", "pynput.mouse._darwin",
+            "--hidden-import", "pynput._util.darwin",
+            "--collect-all", "_sounddevice_data"]
 for path in ["app/ui", "assets", "templates", "config", ".build/notices"]:
     cmd += ["--add-data", path + os.pathsep + path.replace(".build/", "")]
 if "--stage" in sys.argv:

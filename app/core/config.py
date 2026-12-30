@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, ConfigDict, ValidationError
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = json.loads((ROOT / "config/models.json").read_bytes())
 MAC = sys.platform == "darwin"
-MOD = "Cmd+Alt+" if MAC else "Ctrl+Alt+"
+MOD = "Ctrl+Alt+"
 
 
 class Settings(BaseModel):
@@ -35,7 +35,7 @@ class Settings(BaseModel):
     followups: bool = False
     autoInsert: bool = False
     chatgptInsert: bool = sys.platform == "win32"
-    voiceAuto: bool = sys.platform == "win32"
+    voiceAuto: bool = MAC or sys.platform == "win32"
     inputMode: Literal["Prompt", "Dictation"] = "Prompt"
     handsKey: str = MOD + "D"
     ballX: int = -1

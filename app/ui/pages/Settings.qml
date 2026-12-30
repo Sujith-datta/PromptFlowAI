@@ -25,9 +25,10 @@ ScrollView{
              ["Prompt preferences"],["followups","Ask follow-up questions"],["platform","Default platform","platforms"],["template","Task category","templates"],["instructions","Custom instructions","text"],["checklist","Enable quality review"],
              ["Appearance"],["theme","Theme",["Dark","Light","System"]],["accent","Accent colour · #RRGGBB","text"],["reduced","Reduce motion"],["top","Keep floating bar on top"],["opacity","Bar opacity",60,100],
              ["Performance"],["model","Language model","profiles"],["speech","Whisper model",["Small","Base"]],["context","Context tokens",[2048,4096,8192,16384]],["backend","Offload preference",["Auto","CPU","GPU"]],["budget","RAM target · GiB",3,64],["threads","Threads · 0 for automatic",0,64],["unload","Unload after idle minutes",1,60],["battery","Battery saver"],["low","Prefer smaller installed models"],
-             ["Shortcuts"],["toggle","Hold to talk · Windows","text"],["handsKey","Start or finish hands-free","text"],["generate","Generate now","text"],["copyKey","Copy prompt","text"],["insert","Insert prompt","text"],
-             ["Privacy and startup"],["history","Store prompt history locally"],["chatgptInsert","Auto-paste in supported AI message boxes"],["voiceAuto","Auto-paste in supported Windows editors"],["startup","Launch at login"]
+             ["Shortcuts"],["toggle",Qt.platform.os==="linux"?"Toggle voice ball":"Hold to talk","text"],["handsKey","Start or finish hands-free","text"],["generate","Generate now","text"],["copyKey","Copy prompt","text"],["insert","Insert prompt","text"],
+             ["Privacy and startup"],["history","Store prompt history locally"],["chatgptInsert","Auto-paste in supported AI message boxes"],["voiceAuto",Qt.platform.os==="osx"?"Insert in TextEdit":"Auto-paste in supported Windows editors"],["startup","Launch at login"]
             ].filter(function(row,i,items){
+                if(Qt.platform.os==="osx"&&row[0]==="insert")return false
                 if(row[0]==="chatgptInsert"&&Qt.platform.os!=="windows")return false
                 let start=items.findIndex(r=>r[0]===scroll.groups[scroll.tab])
                 let end=items.findIndex(r=>r[0]===scroll.groups[scroll.tab+1])
@@ -64,10 +65,9 @@ ScrollView{
             }
         }
         ProgressBar{Layout.fillWidth:true;visible:scroll.tab===0&&win.s.status==="Listening";value:win.meter}
-        T{visible:scroll.tab===4&&win.s.conflicts.length>0;text:"Unavailable · "+win.s.conflicts.map(k=>win.cfg[k]).join(", ")+". Retrying automatically. You can also remap above.";wrapMode:Text.Wrap;Layout.fillWidth:true;color:win.recording}
-        T{visible:scroll.tab===4;text:"Hold to speak. Release to insert. Double-tap for hands-free. Esc cancels.";color:win.muted}
+        T{visible:scroll.tab===4&&win.s.conflicts.length>0;text:"Unavailable · "+win.s.conflicts.map(k=>win.cfg[k]).join(", ")+(Qt.platform.os==="osx"?". Check permissions and restart.":". Retrying automatically. You can also remap above.");wrapMode:Text.Wrap;Layout.fillWidth:true;color:win.recording}
+        T{visible:scroll.tab===4;wrapMode:Text.Wrap;Layout.fillWidth:true;text:Qt.platform.os==="osx"?"Allow Input Monitoring for shortcuts and Accessibility for TextEdit in System Settings → Privacy & Security. Restart after granting access. Hold to speak and release to finish.":"Hold to speak. Release to insert. Double-tap for hands-free. Esc cancels.";color:win.muted}
         T{visible:scroll.tab===5;text:"Windows protects prompt text with your account. Other systems use local files. Use a private session for sensitive tasks.";wrapMode:Text.Wrap;Layout.fillWidth:true;color:win.muted;Layout.topMargin:12}
         ActionButton{visible:scroll.tab===5;Layout.topMargin:12;text:"Delete all local data";tone:"#ea7987";enabled:!win.s.busy&&!win.s.downloading;onClicked:win.confirm("Delete all prompts, downloaded models and settings?","wipe","")}
     }
 }
-

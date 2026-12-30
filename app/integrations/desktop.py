@@ -42,6 +42,15 @@ if os.name == "nt":
 
     def is_chatgpt(target):
         return isinstance(target, chatgpt.Composer)
+elif sys.platform == "darwin":
+    from app.integrations.macos import Hotkeys, focused, insert
+
+    def chatgpt_target():
+        return None
+
+    def is_chatgpt(target):
+        return False
+
 else:
 
     def chatgpt_target():
